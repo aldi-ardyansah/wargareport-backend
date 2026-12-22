@@ -1,0 +1,247 @@
+@host = http://localhost:9000
+@token = PASTE_ACCESS_TOKEN_HERE
+
+### Register User
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Aldi Dwi Ardyansah",
+  "email": "aldi.dwi.ardyansah@gmail.com",
+  "password": "Aldi123!"
+}
+
+### Login User
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "aldi.dwi.ardyansah@gmail.com",
+  "password": "Aldi123!"
+}
+
+### Login Admin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@mail.com",
+  "password": "Admin123!"
+}
+
+### Login Officer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "officer@mail.com",
+  "password": "Officer123!"
+}
+
+### Get Recent Reports
+GET {{host}}/reports/recent
+
+### Get Reports with Search and Pagination
+GET {{host}}/reports?page=1&limit=10&search=jalan&status=Submitted
+
+### Get Report by Tracking Reference
+GET {{host}}/reports/tracking/CMP-00000001
+
+### Get Categories
+GET {{host}}/categories
+
+### Get Agencies
+GET {{host}}/agencies
+
+### Create Agency
+POST {{host}}/agencies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Dinas Pekerjaan Umum",
+  "description": "Menangani infrastruktur dan fasilitas umum.",
+  "email": "pu@mail.go.id",
+  "phone": "021123456",
+  "address": "Jalan Margonda Raya, Depok"
+}
+
+### Update Agency
+PUT {{host}}/agencies/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Dinas Pekerjaan Umum dan Penataan Ruang",
+  "description": "Menangani infrastruktur jalan dan fasilitas umum.",
+  "email": "pu@mail.go.id",
+  "phone": "021123456",
+  "address": "Jalan Margonda Raya, Depok"
+}
+
+### Create Category
+POST {{host}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "agency_id": 1,
+  "name": "Infrastruktur Jalan",
+  "description": "Kerusakan jalan, trotoar, dan fasilitas umum."
+}
+
+### Update Category
+PUT {{host}}/categories/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Infrastruktur dan Jalan",
+  "description": "Kerusakan jalan, trotoar, drainase, dan fasilitas umum."
+}
+
+### Create First Report
+POST {{host}}/reports
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category_id": 1,
+  "title": "Jalan Rusak di Jalan Margonda",
+  "description": "Terdapat lubang besar di tengah jalan yang membahayakan pengendara.",
+  "district": "Beji",
+  "place": "Jalan Margonda Raya",
+  "address": "Jalan Margonda Raya, Kecamatan Beji, Kota Depok",
+  "anonymous": false,
+  "notification_email": true,
+  "notification_sms": false,
+  "priority": "High",
+  "sla_hours": 24,
+  "attachments": []
+}
+
+### Create Second Report
+POST {{host}}/reports
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category_id": 1,
+  "title": "Drainase Tersumbat",
+  "description": "Saluran drainase tersumbat sampah sehingga menyebabkan genangan air.",
+  "district": "Pancoran Mas",
+  "place": "Jalan Nusantara",
+  "address": "Jalan Nusantara, Kecamatan Pancoran Mas, Kota Depok",
+  "anonymous": false,
+  "notification_email": true,
+  "notification_sms": true,
+  "priority": "Medium",
+  "sla_hours": 48,
+  "attachments": []
+}
+
+### Get User Notifications
+GET {{host}}/users/notifications
+Authorization: Bearer {{token}}
+
+### Get User Reports
+GET {{host}}/users/reports
+Authorization: Bearer {{token}}
+
+### Get User Profile
+GET {{host}}/users/profile
+Authorization: Bearer {{token}}
+
+### Update User Profile
+PUT {{host}}/users/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Aldi Dwi Ardyansah",
+  "phone": "08123456789"
+}
+
+### Update User Password
+PUT {{host}}/users/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "current_password": "Aldi123!",
+  "new_password": "NewPassword123!"
+}
+
+### Get Admin Escalation Desk
+GET {{host}}/admin/reports
+Authorization: Bearer {{token}}
+
+### Update Report Status to In Review
+PUT {{host}}/reports/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "In review",
+  "note": "Laporan sedang diperiksa oleh admin."
+}
+
+### Get SLA Benchmark
+GET {{host}}/sla
+Authorization: Bearer {{token}}
+
+### Get Officer Accounts
+GET {{host}}/admin/officers
+Authorization: Bearer {{token}}
+
+### Create Officer Account
+POST {{host}}/admin/officers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Officer",
+  "email": "officer@mail.com",
+  "password": "Officer123!",
+  "agency_id": 1,
+  "badge_number": "BDG-001",
+  "division": "Perbaikan Jalan"
+}
+
+### Get Officer Account
+GET {{host}}/officers/account
+Authorization: Bearer {{token}}
+
+### Get Officer Queue
+GET {{host}}/officers/queue
+Authorization: Bearer {{token}}
+
+### Update Report Status to Assigned
+PUT {{host}}/reports/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "Assigned",
+  "note": "Laporan telah diteruskan kepada petugas lapangan."
+}
+
+### Update Report Status to Resolved
+PUT {{host}}/reports/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "Resolved",
+  "note": "Perbaikan jalan telah selesai dilakukan."
+}
+
+### Track First Report
+GET {{host}}/reports/tracking/CMP-00000001
+
+### Track Second Report
+GET {{host}}/reports/tracking/CMP-00000002
+
+### Logout
+POST {{host}}/auth/logout
+Authorization: Bearer {{token}}
