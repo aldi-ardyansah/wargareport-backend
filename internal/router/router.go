@@ -41,23 +41,22 @@ func Setup(server *gin.Engine, pool *pgxpool.Pool) {
 	adminOfficer.Use(middleware.Auth(pool, "admin", "officer"))
 
 	adminOfficer.GET("/admin/reports", ctrl.GetEscalationReports)
-	adminOfficer.PUT("/reports/:id", ctrl.UpdateReport)
-	adminOfficer.GET("/sla", ctrl.GetSLABenchmark)
+	adminOfficer.PATCH("/reports/:id", ctrl.UpdateReport)
+	admin := server.Group("/")
+	admin.Use(middleware.Auth(pool, "admin"))
+	admin.GET("/admin/sla", ctrl.GetAdminSLABenchmark)
 
-	adminOfficer.GET(
-		"/officers/account",
-		middleware.Auth(pool, "officer"),
-		ctrl.GetOfficerAccount,
-	)
+	officer := server.Group("/")
+	officer.Use(middleware.Auth(pool, "officer"))
+	officer.GET("/officers/sla", ctrl.GetOfficerSLABenchmark)
+
+	adminOfficer.GET("/officers/account", ctrl.GetOfficerAccount)
 
 	adminOfficer.GET(
 		"/officers/queue",
 		middleware.Auth(pool, "officer"),
 		ctrl.GetOfficerQueue,
 	)
-
-	admin := server.Group("/")
-	admin.Use(middleware.Auth(pool, "admin"))
 
 	admin.POST("/categories", ctrl.CreateCategory)
 	admin.PUT("/categories/:id", ctrl.UpdateCategory)

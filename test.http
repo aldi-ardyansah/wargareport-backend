@@ -1,14 +1,20 @@
 @host = http://localhost:9000
-@token = PASTE_ACCESS_TOKEN_HERE
+
+@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ3YXJnYXJlcG9ydCIsImV4cCI6MTc5ODEwNTM5NywiaWF0IjoxNzk4MDE4OTk3LCJ1c2VyX2lkIjoiMSIsInJvbGUiOiJ1c2VyIn0.fh94uAahbCVCNzCKekQYDNEItgtGvwa7rLwKLcTeOiE
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ3YXJnYXJlcG9ydCIsImV4cCI6MTc5ODEwNTk0NiwiaWF0IjoxNzk4MDE5NTQ2LCJ1c2VyX2lkIjoiMiIsInJvbGUiOiJhZG1pbiJ9.BZcgucYYb2cw6QYjVPKdjGfWdSYGC-JxzTlpfyawUrk
+@leadOfficerToken = PASTE_LEAD_OFFICER_ACCESS_TOKEN_HERE
+@memberOfficerToken = PASTE_MEMBER_OFFICER_ACCESS_TOKEN_HERE
+
+@leadOfficerId = 1
 
 ### Register User
 POST {{host}}/auth/register
 Content-Type: application/json
 
 {
-  "name": "Aldi Dwi Ardyansah",
-  "email": "aldi.dwi.ardyansah@gmail.com",
-  "password": "Aldi123!"
+  "name": "User",
+  "email": "user@mail.com",
+  "password": "User123!"
 }
 
 ### Login User
@@ -16,8 +22,8 @@ POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "aldi.dwi.ardyansah@gmail.com",
-  "password": "Aldi123!"
+  "email": "user@mail.com",
+  "password": "User123!"
 }
 
 ### Login Admin
@@ -29,20 +35,11 @@ Content-Type: application/json
   "password": "Admin123!"
 }
 
-### Login Officer
-POST {{host}}/auth/login
-Content-Type: application/json
-
-{
-  "email": "officer@mail.com",
-  "password": "Officer123!"
-}
-
 ### Get Recent Reports
 GET {{host}}/reports/recent
 
 ### Get Reports with Search and Pagination
-GET {{host}}/reports?page=1&limit=10&search=jalan&status=Submitted
+GET {{host}}/reports?page=1&limit=10&search=di&status=Submitted
 
 ### Get Report by Tracking Reference
 GET {{host}}/reports/tracking/CMP-00000001
@@ -55,7 +52,7 @@ GET {{host}}/agencies
 
 ### Create Agency
 POST {{host}}/agencies
-Authorization: Bearer {{token}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -68,7 +65,7 @@ Content-Type: application/json
 
 ### Update Agency
 PUT {{host}}/agencies/1
-Authorization: Bearer {{token}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -81,7 +78,7 @@ Content-Type: application/json
 
 ### Create Category
 POST {{host}}/categories
-Authorization: Bearer {{token}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -92,7 +89,7 @@ Content-Type: application/json
 
 ### Update Category
 PUT {{host}}/categories/1
-Authorization: Bearer {{token}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -102,7 +99,7 @@ Content-Type: application/json
 
 ### Create First Report
 POST {{host}}/reports
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
@@ -122,7 +119,7 @@ Content-Type: application/json
 
 ### Create Second Report
 POST {{host}}/reports
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
@@ -142,98 +139,156 @@ Content-Type: application/json
 
 ### Get User Notifications
 GET {{host}}/users/notifications
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 
 ### Get User Reports
 GET {{host}}/users/reports
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 
 ### Get User Profile
 GET {{host}}/users/profile
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 
-### Update User Profile
+### Update User Profile and Profile Alerts
 PUT {{host}}/users/profile
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
   "name": "Aldi Dwi Ardyansah",
-  "phone": "08123456789"
+  "phone": "08123456789",
+  "email_status_transitions": true,
+  "urgent_sms_alerts": false,
+  "weekly_ward_resolution_digest": true
 }
 
 ### Update User Password
 PUT {{host}}/users/password
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
-  "current_password": "Aldi123!",
+  "current_password": "User123!",
   "new_password": "NewPassword123!"
 }
 
 ### Get Admin Escalation Desk
 GET {{host}}/admin/reports
-Authorization: Bearer {{token}}
+Authorization: Bearer {{adminToken}}
 
-### Update Report Status to In Review
-PUT {{host}}/reports/1
-Authorization: Bearer {{token}}
+### Get Admin SLA Benchmark
+GET {{host}}/admin/sla
+Authorization: Bearer {{adminToken}}
+
+### Get Officer SLA Benchmark
+GET {{host}}/officers/sla
+Authorization: Bearer {{leadOfficerToken}}
+
+### Get Officer Accounts (Admin)
+GET {{host}}/officers/account
+Authorization: Bearer {{adminToken}}
+
+### Get All Officers (Admin)
+GET {{host}}/admin/officers
+Authorization: Bearer {{adminToken}}
+
+### Create Lead Officer Account
+POST {{host}}/admin/officers
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Lead Officer",
+  "email": "lead.officer@mail.com",
+  "password": "Officer123!",
+  "agency_id": 1,
+  "badge_number": "BDG-LEAD-001",
+  "division": "Lead"
+}
+
+### Create Member Officer Account
+POST {{host}}/admin/officers
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Member Officer",
+  "email": "member.officer@mail.com",
+  "password": "Officer123!",
+  "agency_id": 1,
+  "badge_number": "BDG-MEMBER-001",
+  "division": "Member"
+}
+
+### Login Lead Officer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "lead.officer@mail.com",
+  "password": "Officer123!"
+}
+
+### Login Member Officer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "member.officer@mail.com",
+  "password": "Officer123!"
+}
+
+### Get Officer Account (Lead Officer - Allowed)
+GET {{host}}/officers/account
+Authorization: Bearer {{leadOfficerToken}}
+
+### Get Officer Account (Member Officer - Forbidden)
+GET {{host}}/officers/account
+Authorization: Bearer {{memberOfficerToken}}
+
+### Get Officer Queue
+GET {{host}}/officers/queue
+Authorization: Bearer {{leadOfficerToken}}
+
+### Admin Assign Report to Lead Officer
+PATCH {{host}}/reports/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "Assigned",
+  "officer_id": {{leadOfficerId}},
+  "note": "Laporan ditugaskan kepada Lead Officer."
+}
+
+### Update Report Status to Assigned (Lead Officer)
+PATCH {{host}}/reports/1
+Authorization: Bearer {{leadOfficerToken}}
+Content-Type: application/json
+
+{
+  "status": "Assigned",
+  "note": "Petugas telah menerima penugasan."
+}
+
+### Update Report Status to Resolved (Lead Officer)
+PATCH {{host}}/reports/1
+Authorization: Bearer {{leadOfficerToken}}
+Content-Type: application/json
+
+{
+  "status": "Resolved",
+  "note": "Perbaikan laporan telah selesai dilakukan."
+}
+
+### Update Report Status to In Review (Admin)
+PATCH {{host}}/reports/2
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
   "status": "In review",
   "note": "Laporan sedang diperiksa oleh admin."
-}
-
-### Get SLA Benchmark
-GET {{host}}/sla
-Authorization: Bearer {{token}}
-
-### Get Officer Accounts
-GET {{host}}/admin/officers
-Authorization: Bearer {{token}}
-
-### Create Officer Account
-POST {{host}}/admin/officers
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "name": "Officer",
-  "email": "officer@mail.com",
-  "password": "Officer123!",
-  "agency_id": 1,
-  "badge_number": "BDG-001",
-  "division": "Perbaikan Jalan"
-}
-
-### Get Officer Account
-GET {{host}}/officers/account
-Authorization: Bearer {{token}}
-
-### Get Officer Queue
-GET {{host}}/officers/queue
-Authorization: Bearer {{token}}
-
-### Update Report Status to Assigned
-PUT {{host}}/reports/1
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "status": "Assigned",
-  "note": "Laporan telah diteruskan kepada petugas lapangan."
-}
-
-### Update Report Status to Resolved
-PUT {{host}}/reports/1
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "status": "Resolved",
-  "note": "Perbaikan jalan telah selesai dilakukan."
 }
 
 ### Track First Report
@@ -242,6 +297,6 @@ GET {{host}}/reports/tracking/CMP-00000001
 ### Track Second Report
 GET {{host}}/reports/tracking/CMP-00000002
 
-### Logout
+### Logout User
 POST {{host}}/auth/logout
-Authorization: Bearer {{token}}
+Authorization: Bearer {{userToken}}

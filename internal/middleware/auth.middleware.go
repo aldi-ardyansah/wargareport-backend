@@ -24,7 +24,7 @@ func Auth(pool *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 		var active bool
 		err := pool.QueryRow(c, `SELECT EXISTS(SELECT 1 FROM active_tokens WHERE token = $1 AND expires_at > NOW())`, parts[1]).Scan(&active)
 		if err != nil || !active {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "token is not active"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "login first"})
 			return
 		}
 		if len(roles) > 0 {

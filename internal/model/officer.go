@@ -8,7 +8,7 @@ type Officer struct {
 	AgencyID     *int      `json:"agency_id"`
 	Name         string    `json:"name"`
 	BadgeNumber  string    `json:"badge_number"`
-	Division     *string   `json:"division"`
+	Division     string    `json:"division"`
 	Status       bool      `json:"status"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
