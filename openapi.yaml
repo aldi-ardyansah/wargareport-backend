@@ -1,0 +1,504 @@
+openapi: 3.0.3
+info:
+  title: WargaReport API
+  version: 1.0.0
+  description: |-
+    Dokumentasi REST API WargaReport berdasarkan implementasi router dan controller.
+    Autentikasi menggunakan Bearer JWT. Gunakan endpoint Login untuk memperoleh access_token.
+servers:
+  - url: http://localhost:9000
+    description: Local development
+tags:
+  - name: Authentication
+  - name: Public Reports
+  - name: Categories
+  - name: Agencies
+  - name: User
+  - name: Admin
+  - name: Officers
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register akun User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterRequest'}
+      responses:
+        '201': {$ref: '#/components/responses/Created'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {description: Email sudah terdaftar}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login dan memperoleh JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/LoginData'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {description: Email atau password salah}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout dan menonaktifkan token aktif
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /reports/recent:
+    get:
+      tags: [Public Reports]
+      summary: Mendapatkan 10 laporan terbaru
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /reports:
+    get:
+      tags: [Public Reports]
+      summary: Mendapatkan daftar laporan dengan pencarian dan pagination
+      parameters:
+        - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, default: 10, minimum: 1, maximum: 100}}
+        - {name: search, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/ReportStatus'}}
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    post:
+      tags: [Public Reports]
+      summary: Membuat laporan baru (User)
+      security: [{BearerAuth: []}]
+      description: Memerlukan role user. Lampiran dikirim sebagai array object sesuai implementasi backend.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateReportRequest'}
+      responses:
+        '201':
+          description: Laporan berhasil dibuat
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          reference: {type: string, example: CMP-00000001}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /reports/tracking/{reference}:
+    get:
+      tags: [Public Reports]
+      summary: Melacak laporan berdasarkan reference
+      parameters:
+        - {name: reference, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {$ref: '#/components/responses/DataObject'}
+        '404': {description: Report not found}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /reports/{id}:
+    patch:
+      tags: [Admin, Officers]
+      summary: Memperbarui status atau penugasan laporan
+      description: |-
+        Admin dapat memperbarui status, prioritas, officer_id, dan rejection_reason.
+        Officer hanya dapat mengubah status menjadi Assigned atau Resolved dan hanya
+        pada laporan yang ditugaskan kepada akun officer tersebut.
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateReportRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Forbidden atau laporan bukan penugasan officer ini}
+        '404': {description: Report not found}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /categories:
+    get:
+      tags: [Categories]
+      summary: Mendapatkan semua kategori
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+    post:
+      tags: [Categories]
+      summary: Membuat kategori (Admin)
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /categories/{id}:
+    put:
+      tags: [Categories]
+      summary: Memperbarui kategori (Admin)
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryUpdateRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /agencies:
+    get:
+      tags: [Agencies]
+      summary: Mendapatkan semua instansi
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+    post:
+      tags: [Agencies]
+      summary: Membuat instansi (Admin)
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AgencyRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /agencies/{id}:
+    put:
+      tags: [Agencies]
+      summary: Memperbarui instansi (Admin)
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AgencyUpdateRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /users/notifications:
+    get:
+      tags: [User]
+      summary: Mendapatkan notifikasi milik User
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /users/reports:
+    get:
+      tags: [User]
+      summary: Mendapatkan laporan milik User
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /users/profile:
+    get:
+      tags: [User]
+      summary: Mendapatkan profil dan pengaturan notifikasi User
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataObject'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: User not found}
+    put:
+      tags: [User]
+      summary: Memperbarui profil dan Profile Alerts
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateProfileRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /users/password:
+    put:
+      tags: [User]
+      summary: Mengubah password akun yang sedang login
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string}
+                new_password: {type: string, minLength: 8}
+      responses:
+        '200': {$ref: '#/components/responses/Success'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {description: Current password incorrect or invalid token}
+  /admin/reports:
+    get:
+      tags: [Admin]
+      summary: Mendapatkan daftar laporan untuk escalation desk
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /admin/sla:
+    get:
+      tags: [Admin]
+      summary: Mendapatkan SLA benchmark seluruh laporan (Admin)
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /officers/sla:
+    get:
+      tags: [Officers]
+      summary: Mendapatkan SLA benchmark laporan milik Officer yang login
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /admin/officers:
+    get:
+      tags: [Officers]
+      summary: Mendapatkan seluruh akun Officer (Admin)
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Officers]
+      summary: Membuat akun Officer (Admin)
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateOfficerRequest'}
+      responses:
+        '201': {$ref: '#/components/responses/Created'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {description: Email atau badge number sudah digunakan}
+  /officers/account:
+    get:
+      tags: [Officers]
+      summary: Mendapatkan akun Officer
+      description: Admin dapat melihat seluruh akun. Officer hanya dapat mengakses endpoint ini jika division bernilai Lead. Member menerima 403.
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Hanya Admin dan Lead Officer yang diizinkan}
+  /officers/queue:
+    get:
+      tags: [Officers]
+      summary: Mendapatkan antrean laporan milik Officer yang login
+      security: [{BearerAuth: []}]
+      responses:
+        '200': {$ref: '#/components/responses/DataArray'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Masukkan access_token hasil login tanpa awalan Bearer.
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 255, example: User}
+        email: {type: string, format: email, example: user@mail.com}
+        password: {type: string, minLength: 8, example: User123!}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, example: user@mail.com}
+        password: {type: string, example: User123!}
+    LoginData:
+      type: object
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, example: Bearer}
+        expires_in: {type: integer, example: 86400}
+        user:
+          type: object
+          properties:
+            id: {type: integer}
+            email: {type: string, format: email}
+            role: {type: string, enum: [user, admin, officer]}
+    ReportStatus:
+      type: string
+      enum: [Submitted, Received, In review, Assigned, Awaiting your info, Resolved, Closed]
+    Priority:
+      type: string
+      enum: [Low, Medium, High, Urgent]
+    CreateReportRequest:
+      type: object
+      required: [title, description]
+      properties:
+        category_id: {type: integer, nullable: true, minimum: 1}
+        title: {type: string, minLength: 3, maxLength: 255}
+        description: {type: string, minLength: 5}
+        district: {type: string, maxLength: 255, nullable: true}
+        place: {type: string, maxLength: 255, nullable: true}
+        address: {type: string, maxLength: 500, nullable: true}
+        anonymous: {type: boolean, default: false}
+        notification_email: {type: boolean, default: false}
+        notification_sms: {type: boolean, default: false}
+        priority: {$ref: '#/components/schemas/Priority'}
+        sla_hours: {type: integer, minimum: 1}
+        attachments:
+          type: array
+          items: {type: object, additionalProperties: true}
+    UpdateReportRequest:
+      type: object
+      required: [status]
+      properties:
+        status: {$ref: '#/components/schemas/ReportStatus'}
+        note: {type: string, maxLength: 1000}
+        priority: {$ref: '#/components/schemas/Priority'}
+        officer_id: {type: integer, minimum: 1, description: Hanya digunakan Admin untuk menetapkan Officer}
+        rejection_reason: {type: string, maxLength: 1000}
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name: {type: string, minLength: 2, maxLength: 255}
+        phone: {type: string, maxLength: 50}
+        nik: {type: string, maxLength: 50}
+        profile_image: {type: string, maxLength: 500}
+        email_status_transitions: {type: boolean}
+        urgent_sms_alerts: {type: boolean}
+        weekly_ward_resolution_digest: {type: boolean}
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        agency_id: {type: integer, minimum: 1, nullable: true}
+        name: {type: string, minLength: 2, maxLength: 255}
+        description: {type: string, maxLength: 1000}
+    CategoryUpdateRequest:
+      allOf:
+        - {$ref: '#/components/schemas/CategoryRequest'}
+      description: Semua field bersifat opsional saat update.
+      required: []
+    AgencyRequest:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 255}
+        description: {type: string, maxLength: 1000}
+        email: {type: string, format: email}
+        phone: {type: string, maxLength: 50}
+        address: {type: string, maxLength: 500}
+    AgencyUpdateRequest:
+      type: object
+      properties:
+        name: {type: string, minLength: 2, maxLength: 255}
+        description: {type: string, maxLength: 1000}
+        email: {type: string, format: email}
+        phone: {type: string, maxLength: 50}
+        address: {type: string, maxLength: 500}
+    CreateOfficerRequest:
+      type: object
+      required: [name, email, password, badge_number, division]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 255}
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8}
+        agency_id: {type: integer, minimum: 1, nullable: true}
+        badge_number: {type: string, maxLength: 100}
+        division: {type: string, enum: [Lead, Member]}
+    SuccessEnvelope:
+      type: object
+      properties:
+        success: {type: boolean, example: true}
+        message: {type: string}
+    ErrorEnvelope:
+      type: object
+      properties:
+        success: {type: boolean, example: false}
+        message: {type: string}
+  responses:
+    Success:
+      description: Operasi berhasil
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SuccessEnvelope'}
+    Created:
+      description: Resource berhasil dibuat
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SuccessEnvelope'}
+    DataArray:
+      description: Berhasil mengambil data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: {type: boolean, example: true}
+              data: {type: array, items: {type: object, additionalProperties: true}}
+    DataObject:
+      description: Berhasil mengambil data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: {type: boolean, example: true}
+              data: {type: object, additionalProperties: true}
+    BadRequest:
+      description: Request body atau parameter tidak valid
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    Unauthorized:
+      description: Token tidak ada, tidak valid, atau tidak aktif
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    ServerError:
+      description: Kesalahan pada server
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
